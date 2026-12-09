@@ -15,6 +15,7 @@ concurrency:
 
 jobs:
   build-test-deploy:
+    if: github.repository == 'griddynamics/rosetta'
     runs-on: ubuntu-latest
 
     permissions:

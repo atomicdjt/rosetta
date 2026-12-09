@@ -139,6 +139,8 @@ describe("cmdValidate — remaining structural error findings", () => {
       saveSpecs(file, makeDoc({ specs }));
       const result = await cmdValidate(file);
       expect(result.result!.findings.some((f) => f.id === "(document)" && f.check === "size_limits")).toBe(true);
+      const duplicate = result.result!.findings.find((f) => f.check === "duplicate_statement");
+      expect(duplicate?.message).toContain(`and ${SPECS_MAX_SPECS - 10} more`);
     },
     30_000,
   );

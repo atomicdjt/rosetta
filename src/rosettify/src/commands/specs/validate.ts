@@ -116,9 +116,19 @@ export function runValidation(doc: SpecsDocument, targets: Spec[]): SpecFinding[
     }
   }
 
-  const duplicatesById = new Map<string, string[]>();
+  const maxDuplicateExamples = 10;
+  const duplicatesById = new Map<string, { count: number; examples: string[] }>();
   for (const group of findDuplicateStatements(allSpecs)) {
-    for (const id of group.ids) duplicatesById.set(id, group.ids.filter((other) => other !== id));
+    const ids = [...new Set(group.ids)];
+    const count = ids.length - 1;
+    if (count === 0) continue;
+
+    // Keep diagnostic output proportional to the document size.
+    const sample = ids.slice(0, maxDuplicateExamples + 1);
+    for (const id of ids) {
+      const examples = sample.filter((other) => other !== id).slice(0, maxDuplicateExamples);
+      duplicatesById.set(id, { count, examples });
+    }
   }
 
   for (const spec of targets) {
@@ -229,9 +239,11 @@ export function runValidation(doc: SpecsDocument, targets: Spec[]): SpecFinding[
       );
     }
     const duplicatesOf = duplicatesById.get(spec.id);
-    if (duplicatesOf && duplicatesOf.length > 0) {
+    if (duplicatesOf) {
+      const remaining = duplicatesOf.count - duplicatesOf.examples.length;
+      const more = remaining > 0 ? ` (and ${remaining} more)` : "";
       findings.push(
-        finding(spec.id, "duplicate_statement", "warning", `After normalizing whitespace and case, this statement matches: ${duplicatesOf.join(", ")}.`),
+        finding(spec.id, "duplicate_statement", "warning", `After normalizing whitespace and case, this statement matches: ${duplicatesOf.examples.join(", ")}${more}.`),
       );
     }
   }
